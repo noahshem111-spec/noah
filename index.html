@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SWAG GAS – Fuel Crew System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <!--
 === DATABASE SETUP (Supabase, free) ===
 1. Create a project at supabase.com, then paste your URL + anon key in CONFIG below.
@@ -182,8 +181,18 @@ const FUELS = {
 };
 const $ = id => document.getElementById(id);
 const money = n => "$" + Number(n).toFixed(2);
-const live = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && window.supabase);
-const sb = live ? supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY) : null;
+const live = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+let sb = null;
+function loadSB() {
+  return new Promise((res, rej) => {
+    if (!live) return res();
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+    s.onload = () => { sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY); res(); };
+    s.onerror = () => rej(new Error("Could not load the database library. Check your internet connection."));
+    document.head.appendChild(s);
+  });
+}
 let sales = [];
 
 /* ===== data layer: Supabase when configured, localStorage otherwise ===== */
@@ -303,7 +312,7 @@ $("saleForm").onsubmit = async e => {
   } catch (err) { say($("saleMsg"), "Could not save: " + err.message, "err"); }
 };
 
-enter();
+loadSB().catch(err => say($("authMsg"), err.message, "err")).then(enter);
 </script>
 </body>
 </html>
